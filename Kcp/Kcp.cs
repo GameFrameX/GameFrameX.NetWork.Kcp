@@ -16,6 +16,14 @@ namespace System.Net.Sockets.Kcp
 
             public BufferOwner Buffer { get; }
             public int AvalidLength { get; }
+            public BufferOwner buffer => Buffer;
+            public int avalidLength => AvalidLength;
+
+            public void Deconstruct(out BufferOwner buffer, out int avalidLength)
+            {
+                buffer = Buffer;
+                avalidLength = AvalidLength;
+            }
         }
 
         /// <summary>
