@@ -1,4 +1,4 @@
-﻿using System.Buffers;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using BufferOwner = System.Buffers.IMemoryOwner<byte>;
@@ -231,8 +231,8 @@ namespace System.Net.Sockets.Kcp
 
         public async ValueTask OutputAsync(IBufferWriter<byte> writer, object options = null)
         {
-            var (Owner, Count) = await outq.ReadAsync().ConfigureAwait(false);
-            WriteOut(writer, Owner, Count);
+            var outputPacket = await outq.ReadAsync().ConfigureAwait(false);
+            WriteOut(writer, outputPacket.Owner, outputPacket.Count);
         }
 
         private static void WriteOut(IBufferWriter<byte> writer, BufferOwner Owner, int Count)
@@ -248,11 +248,23 @@ namespace System.Net.Sockets.Kcp
             return MemoryPool<byte>.Shared.Rent(needSize);
         }
 
-        internal class OutputQ : QueuePipe<(BufferOwner Owner, int Count)>, IKcpCallback
+        internal class OutputPacket
+        {
+            public OutputPacket(BufferOwner owner, int count)
+            {
+                Owner = owner;
+                Count = count;
+            }
+
+            public BufferOwner Owner { get; }
+            public int Count { get; }
+        }
+
+        internal class OutputQ : QueuePipe<OutputPacket>, IKcpCallback
         {
             public void Output(BufferOwner buffer, int avalidLength)
             {
-                Write((buffer, avalidLength));
+                Write(new OutputPacket(buffer, avalidLength));
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Buffers;
 using System.Net.Sockets.Kcp;
 using System.Text;
@@ -299,8 +299,9 @@ Platform assembly: C:\Program Files\Unity5.5.0\Editor\Data\Mono\lib\mono\2.0\Sys
 
                         do
                         {
-                            var (buffer, avalidSzie) = kcp2.TryRecv();
-                            len = avalidSzie;
+                            var recvResult = kcp2.TryRecv();
+                            var buffer = recvResult.Buffer;
+                            len = recvResult.AvalidLength;
                             if (buffer != null)
                             {
                                 var temp = new byte[len];

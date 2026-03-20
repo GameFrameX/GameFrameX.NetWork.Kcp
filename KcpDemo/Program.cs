@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Buffers;
 using System.Diagnostics;
 using System.Net.Sockets.Kcp;
@@ -167,8 +167,9 @@ namespace TestKCP
                         int len;
                         do
                         {
-                            var (buffer, avalidSzie) = kcp2.TryRecv();
-                            len = avalidSzie;
+                            var recvResult = kcp2.TryRecv();
+                            var buffer = recvResult.Buffer;
+                            len = recvResult.AvalidLength;
                             if (buffer != null)
                             {
                                 var temp = new byte[len];

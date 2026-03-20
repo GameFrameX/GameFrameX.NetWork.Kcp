@@ -1,4 +1,4 @@
-﻿using System.Buffers;
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -311,10 +311,22 @@ namespace System.Net.Sockets.Kcp
         protected readonly object rcv_bufLock = new object();
         protected readonly object rcv_queueLock = new object();
 
+        protected struct AckItem
+        {
+            public AckItem(uint sn, uint ts)
+            {
+                Sn = sn;
+                Ts = ts;
+            }
+
+            public uint Sn { get; }
+            public uint Ts { get; }
+        }
+
         /// <summary>
         /// 发送 ack 队列 
         /// </summary>
-        protected ConcurrentQueue<(uint sn, uint ts)> acklist = new ConcurrentQueue<(uint sn, uint ts)>();
+        protected ConcurrentQueue<AckItem> acklist = new ConcurrentQueue<AckItem>();
 
         /// <summary>
         /// 发送等待队列
@@ -924,8 +936,8 @@ namespace System.Net.Sockets.Kcp
                         //outputer.Flush();
                     }
 
-                    seg.sn = temp.sn;
-                    seg.ts = temp.ts;
+                    seg.sn = temp.Sn;
+                    seg.ts = temp.Ts;
                     offset += seg.Encode(buffer.Memory.Span.Slice(offset));
                 }
 
@@ -1234,8 +1246,8 @@ namespace System.Net.Sockets.Kcp
                         OutputWriter.Flush();
                     }
 
-                    seg.sn = temp.sn;
-                    seg.ts = temp.ts;
+                    seg.sn = temp.Sn;
+                    seg.ts = temp.Ts;
                     seg.Encode(OutputWriter);
                 }
 
@@ -1912,7 +1924,7 @@ namespace System.Net.Sockets.Kcp
                     if (Itimediff(sn, rcv_nxt + rcv_wnd) < 0)
                     {
                         ///instead of ikcp_ack_push
-                        acklist.Enqueue((sn, ts));
+                        acklist.Enqueue(new AckItem(sn, ts));
 
                         if (Itimediff(sn, rcv_nxt) >= 0)
                         {
@@ -2132,7 +2144,7 @@ namespace System.Net.Sockets.Kcp
                     if (Itimediff(sn, rcv_nxt + rcv_wnd) < 0)
                     {
                         ///instead of ikcp_ack_push
-                        acklist.Enqueue((sn, ts));
+                        acklist.Enqueue(new AckItem(sn, ts));
 
                         if (Itimediff(sn, rcv_nxt) >= 0)
                         {

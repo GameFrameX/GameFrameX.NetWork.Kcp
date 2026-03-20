@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Text;
@@ -45,11 +45,15 @@ namespace System.Net.Sockets.Kcp.Simple
 
         public async ValueTask<byte[]> ReceiveAsync()
         {
-            var (buffer, avalidLength) = kcp.TryRecv();
+            var recvResult = kcp.TryRecv();
+            var buffer = recvResult.Buffer;
+            var avalidLength = recvResult.AvalidLength;
             while (buffer == null)
             {
                 await Task.Delay(10);
-                (buffer, avalidLength) = kcp.TryRecv();
+                recvResult = kcp.TryRecv();
+                buffer = recvResult.Buffer;
+                avalidLength = recvResult.AvalidLength;
             }
 
             var s = buffer.Memory.Span.Slice(0, avalidLength).ToArray();

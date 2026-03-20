@@ -6,6 +6,18 @@ namespace System.Net.Sockets.Kcp
     public class Kcp<Segment> : KcpCore<Segment>
         where Segment : IKcpSegment
     {
+        public struct RecvResult
+        {
+            public RecvResult(BufferOwner buffer, int avalidLength)
+            {
+                Buffer = buffer;
+                AvalidLength = avalidLength;
+            }
+
+            public BufferOwner Buffer { get; }
+            public int AvalidLength { get; }
+        }
+
         /// <summary>
         /// create a new kcp control object, 'conv' must equal in two endpoint
         /// from the same connection.
@@ -56,7 +68,7 @@ namespace System.Net.Sockets.Kcp
         /// <para/>所以只需要部分加锁即可。
         /// </summary>
         /// <returns></returns>
-        public (BufferOwner buffer, int avalidLength) TryRecv()
+        public RecvResult TryRecv()
         {
             var peekSize = -1;
             lock (rcv_queueLock)
@@ -64,7 +76,7 @@ namespace System.Net.Sockets.Kcp
                 if (rcv_queue.Count == 0)
                 {
                     ///没有可用包
-                    return (null, -1);
+                    return new RecvResult(null, -1);
                 }
 
                 var seq = rcv_queue[0];
@@ -77,7 +89,7 @@ namespace System.Net.Sockets.Kcp
                 if (rcv_queue.Count < seq.frg + 1)
                 {
                     ///没有足够的包
-                    return (null, -1);
+                    return new RecvResult(null, -1);
                 }
 
                 uint length = 0;
@@ -95,13 +107,13 @@ namespace System.Net.Sockets.Kcp
 
                 if (peekSize < 0)
                 {
-                    return (null, -2);
+                    return new RecvResult(null, -2);
                 }
             }
 
             var buffer = CreateBuffer(peekSize);
             var recvlength = UncheckRecv(buffer.Memory.Span);
-            return (buffer, recvlength);
+            return new RecvResult(buffer, recvlength);
         }
 
         /// <summary>
