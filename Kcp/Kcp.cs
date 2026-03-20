@@ -25,6 +25,7 @@ namespace System.Net.Sockets.Kcp
         //extension 重构和新增加的部分============================================
 
         IRentable rentable;
+
         /// <summary>
         /// 如果外部能够提供缓冲区则使用外部缓冲区，否则new byte[]
         /// </summary>
@@ -42,7 +43,7 @@ namespace System.Net.Sockets.Kcp
                 if (res.Memory.Length < needSize)
                 {
                     throw new ArgumentException($"{nameof(rentable.RentBuffer)} 指定的委托不符合标准，返回的" +
-                        $"BufferOwner.Memory.Length 小于 {nameof(needSize)}");
+                                                $"BufferOwner.Memory.Length 小于 {nameof(needSize)}");
                 }
             }
 
@@ -228,6 +229,7 @@ namespace System.Net.Sockets.Kcp
             }
 
             #region merge fragment.
+
             /// merge fragment.
 
             var recvLength = 0;
@@ -260,6 +262,7 @@ namespace System.Net.Sockets.Kcp
             Move_Rcv_buf_2_Rcv_queue();
 
             #region fast recover
+
             /// fast recover
             if (rcv_queue.Count < rcv_wnd && recover)
             {
@@ -267,7 +270,9 @@ namespace System.Net.Sockets.Kcp
                 // tell remote my window size
                 probe |= IKCP_ASK_TELL;
             }
+
             #endregion
+
             return recvLength;
         }
 
@@ -285,6 +290,7 @@ namespace System.Net.Sockets.Kcp
             }
 
             #region merge fragment.
+
             /// merge fragment.
 
             var recvLength = 0;
@@ -322,6 +328,7 @@ namespace System.Net.Sockets.Kcp
             Move_Rcv_buf_2_Rcv_queue();
 
             #region fast recover
+
             /// fast recover
             if (rcv_queue.Count < rcv_wnd && recover)
             {
@@ -329,7 +336,9 @@ namespace System.Net.Sockets.Kcp
                 // tell remote my window size
                 probe |= IKCP_ASK_TELL;
             }
+
             #endregion
+
             return recvLength;
         }
 
@@ -376,13 +385,3 @@ namespace System.Net.Sockets.Kcp
         }
     }
 }
-
-
-
-
-
-
-
-
-
-

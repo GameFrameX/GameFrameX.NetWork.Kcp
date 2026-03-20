@@ -12,6 +12,7 @@ namespace System.Net.Sockets.Kcp
     public class FakeKcpIO : IKcpIO
     {
         QueuePipe<byte[]> recv = new QueuePipe<byte[]>();
+
         public int Input(ReadOnlySpan<byte> span)
         {
             byte[] buffer = new byte[span.Length];
@@ -43,6 +44,7 @@ namespace System.Net.Sockets.Kcp
         }
 
         QueuePipe<byte[]> send = new QueuePipe<byte[]>();
+
         public int Send(ReadOnlySpan<byte> span, object options = null)
         {
             byte[] buffer = new byte[span.Length];

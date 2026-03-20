@@ -53,55 +53,68 @@ namespace System.Net.Sockets.Kcp
 
         #region Const
 
-        public const int IKCP_RTO_NDL = 30;  // no delay min rto
+        public const int IKCP_RTO_NDL = 30; // no delay min rto
         public const int IKCP_RTO_MIN = 100; // normal min rto
         public const int IKCP_RTO_DEF = 200;
         public const int IKCP_RTO_MAX = 60000;
+
         /// <summary>
         /// 数据报文
         /// </summary>
         public const int IKCP_CMD_PUSH = 81; // cmd: push data
+
         /// <summary>
         /// 确认报文
         /// </summary>
         public const int IKCP_CMD_ACK = 82; // cmd: ack
+
         /// <summary>
         /// 窗口探测报文,询问对端剩余接收窗口的大小.
         /// </summary>
         public const int IKCP_CMD_WASK = 83; // cmd: window probe (ask)
+
         /// <summary>
         /// 窗口通知报文,通知对端剩余接收窗口的大小.
         /// </summary>
         public const int IKCP_CMD_WINS = 84; // cmd: window size (tell)
+
         /// <summary>
         /// IKCP_ASK_SEND表示请求远端告知窗口大小
         /// </summary>
-        public const int IKCP_ASK_SEND = 1;  // need to send IKCP_CMD_WASK
+        public const int IKCP_ASK_SEND = 1; // need to send IKCP_CMD_WASK
+
         /// <summary>
         /// IKCP_ASK_TELL表示告知远端窗口大小。
         /// </summary>
-        public const int IKCP_ASK_TELL = 2;  // need to send IKCP_CMD_WINS
+        public const int IKCP_ASK_TELL = 2; // need to send IKCP_CMD_WINS
+
         public const int IKCP_WND_SND = 32;
+
         /// <summary>
         /// 接收窗口默认值。必须大于最大分片数
         /// </summary>
         public const int IKCP_WND_RCV = 128; // must >= max fragment size
+
         /// <summary>
         /// 默认最大传输单元 常见路由值 1492 1480  默认1400保证在路由层不会被分片
         /// </summary>
         public const int IKCP_MTU_DEF = 1400;
+
         public const int IKCP_ACK_FAST = 3;
         public const int IKCP_INTERVAL = 100;
         public const int IKCP_OVERHEAD = 24;
         public const int IKCP_DEADLINK = 20;
         public const int IKCP_THRESH_INIT = 2;
         public const int IKCP_THRESH_MIN = 2;
+
         /// <summary>
         /// 窗口探查CD
         /// </summary>
-        public const int IKCP_PROBE_INIT = 7000;   // 7 secs to probe window size
+        public const int IKCP_PROBE_INIT = 7000; // 7 secs to probe window size
+
         public const int IKCP_PROBE_LIMIT = 120000; // up to 120 secs to probe window
-        public const int IKCP_FASTACK_LIMIT = 5;        // max times to trigger fastack
+        public const int IKCP_FASTACK_LIMIT = 5; // max times to trigger fastack
+
         #endregion
 
         /// <summary>
@@ -117,14 +130,16 @@ namespace System.Net.Sockets.Kcp
     /// <para>外部buffer ----拆分拷贝----等待列表 -----移动----发送列表----拷贝----发送buffer---output</para>
     /// https://github.com/skywind3000/kcp/issues/118#issuecomment-338133930
     /// </summary>
-    public partial class KcpCore<Segment> : KcpConst, IKcpSetting, IKcpUpdate, IDisposable
-        where Segment : IKcpSegment
+    public partial class KcpCore<TSegment> : KcpConst, IKcpSetting, IKcpUpdate, IDisposable
+        where TSegment : IKcpSegment
     {
         #region kcp members
+
         /// <summary>
         /// 频道号
         /// </summary>
         public uint conv { get; protected set; }
+
         /// <summary>
         /// 最大传输单元（Maximum Transmission Unit，MTU）
         /// </summary>
@@ -136,122 +151,150 @@ namespace System.Net.Sockets.Kcp
         protected int BufferNeedSize
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get
-            {
-                return (int)((mtu/* + IKCP_OVERHEAD*/) /** 3*/);
-            }
+            get { return (int)((mtu /* + IKCP_OVERHEAD*/) /** 3*/); }
         }
 
         /// <summary>
         /// 最大报文段长度
         /// </summary>
         protected uint mss;
+
         /// <summary>
         /// 连接状态（0xFFFFFFFF表示断开连接）
         /// </summary>
         protected int state;
+
         /// <summary>
         /// 第一个未确认的包
         /// </summary>
         protected uint snd_una;
+
         /// <summary>
         /// 待发送包的序号
         /// </summary>
         protected uint snd_nxt;
+
         /// <summary>
         /// 下一个等待接收消息ID,待接收消息序号
         /// </summary>
         protected uint rcv_nxt;
+
         protected uint ts_recent;
         protected uint ts_lastack;
+
         /// <summary>
         /// 拥塞窗口阈值
         /// </summary>
         protected uint ssthresh;
+
         /// <summary>
         /// ack接收rtt浮动值
         /// </summary>
         protected uint rx_rttval;
+
         /// <summary>
         /// ack接收rtt静态值
         /// </summary>
         protected uint rx_srtt;
+
         /// <summary>
         /// 由ack接收延迟计算出来的复原时间。Retransmission TimeOut(RTO), 超时重传时间.
         /// </summary>
         protected uint rx_rto;
+
         /// <summary>
         /// 最小复原时间
         /// </summary>
         protected uint rx_minrto;
+
         /// <summary>
         /// 发送窗口大小
         /// </summary>
         protected uint snd_wnd;
+
         /// <summary>
         /// 接收窗口大小
         /// </summary>
         protected uint rcv_wnd;
+
         /// <summary>
         /// 远端接收窗口大小
         /// </summary>
         protected uint rmt_wnd;
+
         /// <summary>
         /// 拥塞窗口大小
         /// </summary>
         protected uint cwnd;
+
         /// <summary>
         /// 探查变量，IKCP_ASK_TELL表示告知远端窗口大小。IKCP_ASK_SEND表示请求远端告知窗口大小
         /// </summary>
         protected uint probe;
+
         protected uint current;
+
         /// <summary>
         /// 内部flush刷新间隔
         /// </summary>
         protected uint interval;
+
         /// <summary>
         /// 下次flush刷新时间戳
         /// </summary>
         protected uint ts_flush;
+
         protected uint xmit;
+
         /// <summary>
         /// 是否启动无延迟模式
         /// </summary>
         protected uint nodelay;
+
         /// <summary>
         /// 是否调用过update函数的标识
         /// </summary>
         protected uint updated;
+
         /// <summary>
         /// 下次探查窗口的时间戳
         /// </summary>
         protected uint ts_probe;
+
         /// <summary>
         /// 探查窗口需要等待的时间
         /// </summary>
         protected uint probe_wait;
+
         /// <summary>
         /// 最大重传次数
         /// </summary>
         protected uint dead_link;
+
         /// <summary>
         /// 可发送的最大数据量
         /// </summary>
         protected uint incr;
+
         /// <summary>
         /// 触发快速重传的重复ack个数
         /// </summary>
         public int fastresend;
+
         public int fastlimit;
+
         /// <summary>
         /// 取消拥塞控制
         /// </summary>
         protected int nocwnd;
+
         protected int logmask;
+
         /// <summary>
         /// 是否采用流传输模式
         /// </summary>
         public int stream;
+
         protected BufferOwner buffer;
 
         #endregion
@@ -263,6 +306,7 @@ namespace System.Net.Sockets.Kcp
         /// <para/> 用例：普通发送和广播可能会导致多个线程同时调用Send方法。
         /// </summary>
         protected readonly object snd_queueLock = new object();
+
         protected readonly object snd_bufLock = new object();
         protected readonly object rcv_bufLock = new object();
         protected readonly object rcv_queueLock = new object();
@@ -271,24 +315,28 @@ namespace System.Net.Sockets.Kcp
         /// 发送 ack 队列 
         /// </summary>
         protected ConcurrentQueue<(uint sn, uint ts)> acklist = new ConcurrentQueue<(uint sn, uint ts)>();
+
         /// <summary>
         /// 发送等待队列
         /// </summary>
-        internal ConcurrentQueue<Segment> snd_queue = new ConcurrentQueue<Segment>();
+        internal ConcurrentQueue<TSegment> snd_queue = new ConcurrentQueue<TSegment>();
+
         /// <summary>
         /// 正在发送列表
         /// </summary>
-        internal LinkedList<Segment> snd_buf = new LinkedList<Segment>();
+        internal LinkedList<TSegment> snd_buf = new LinkedList<TSegment>();
+
         /// <summary>
         /// 正在等待触发接收回调函数消息列表
         /// <para>需要执行的操作  添加 遍历 删除</para>
         /// </summary>
-        internal List<Segment> rcv_queue = new List<Segment>();
+        internal List<TSegment> rcv_queue = new List<TSegment>();
+
         /// <summary>
         /// 正在等待重组消息列表
         /// <para>需要执行的操作  添加 插入 遍历 删除</para>
         /// </summary>
-        internal LinkedList<Segment> rcv_buf = new LinkedList<Segment>();
+        internal LinkedList<TSegment> rcv_buf = new LinkedList<TSegment>();
 
         /// <summary>
         /// get how many packet is waiting to be sent
@@ -324,6 +372,7 @@ namespace System.Net.Sockets.Kcp
         }
 
         #region IDisposable Support
+
         private bool disposedValue = false; // 要检测冗余调用
 
         /// <summary>
@@ -340,8 +389,7 @@ namespace System.Net.Sockets.Kcp
 
             if (disposedValue)
             {
-                throw new ObjectDisposedException(
-                    $"{nameof(Kcp)} [conv:{conv}]");
+                throw new ObjectDisposedException($"{nameof(Kcp)} [conv:{conv}]");
             }
 
             return false;
@@ -364,12 +412,13 @@ namespace System.Net.Sockets.Kcp
 
                     // 释放未托管的资源(未托管的对象)并在以下内容中替代终结器。
                     // 将大型字段设置为 null。
-                    void FreeCollection(IEnumerable<Segment> collection)
+                    void FreeCollection(IEnumerable<TSegment> collection)
                     {
                         if (collection == null)
                         {
                             return;
                         }
+
                         foreach (var item in collection)
                         {
                             try
@@ -387,9 +436,9 @@ namespace System.Net.Sockets.Kcp
                     lock (snd_queueLock)
                     {
                         while (snd_queue != null &&
-                        (snd_queue.TryDequeue(out var segment)
-                        || !snd_queue.IsEmpty)
-                        )
+                               (snd_queue.TryDequeue(out var segment)
+                                || !snd_queue.IsEmpty)
+                              )
                         {
                             try
                             {
@@ -400,6 +449,7 @@ namespace System.Net.Sockets.Kcp
                                 //理论上这里没有任何异常；
                             }
                         }
+
                         snd_queue = null;
                     }
 
@@ -432,7 +482,6 @@ namespace System.Net.Sockets.Kcp
             {
                 m_disposing = false;
             }
-
         }
 
         // 仅当以上 Dispose(bool disposing) 拥有用于释放未托管资源的代码时才替代终结器。
@@ -487,6 +536,7 @@ namespace System.Net.Sockets.Kcp
                     {
                         throw new ObjectDisposedException(nameof(KcpInnerBuffer));
                     }
+
                     return _memory;
                 }
             }
@@ -497,6 +547,7 @@ namespace System.Net.Sockets.Kcp
             }
 
             bool alreadyDisposed = false;
+
             public void Dispose()
             {
                 alreadyDisposed = true;
@@ -692,7 +743,6 @@ namespace System.Net.Sockets.Kcp
                     }
                 }
             }
-
         }
 
         protected void Parse_fastack(uint sn, uint ts)
@@ -730,7 +780,7 @@ namespace System.Net.Sockets.Kcp
         /// 处理下层网络收到的数据包
         /// </summary>
         /// <param name="newseg"></param>
-        internal virtual void Parse_data(Segment newseg)
+        internal virtual void Parse_data(TSegment newseg)
         {
             var sn = newseg.sn;
 
@@ -746,7 +796,7 @@ namespace System.Net.Sockets.Kcp
                 var repeat = false;
 
                 ///检查是否重复消息和插入位置
-                LinkedListNode<Segment> p;
+                LinkedListNode<TSegment> p;
                 for (p = rcv_buf.Last; p != null; p = p.Previous)
                 {
                     var seg = p.Value;
@@ -784,7 +834,6 @@ namespace System.Net.Sockets.Kcp
                     {
                         rcv_buf.AddAfter(p, newseg);
                     }
-
                 }
                 else
                 {
@@ -883,6 +932,7 @@ namespace System.Net.Sockets.Kcp
                 #endregion
 
                 #region probe window size (if remote window size equals zero)
+
                 // probe window size (if remote window size equals zero)
                 if (rmt_wnd == 0)
                 {
@@ -917,9 +967,11 @@ namespace System.Net.Sockets.Kcp
                     ts_probe = 0;
                     probe_wait = 0;
                 }
+
                 #endregion
 
                 #region flush window probing commands
+
                 // flush window probing commands
                 if ((probe & IKCP_ASK_SEND) != 0)
                 {
@@ -930,6 +982,7 @@ namespace System.Net.Sockets.Kcp
                         offset = 0;
                         buffer = CreateBuffer(BufferNeedSize);
                     }
+
                     offset += seg.Encode(buffer.Memory.Span.Slice(offset));
                 }
 
@@ -942,10 +995,12 @@ namespace System.Net.Sockets.Kcp
                         offset = 0;
                         buffer = CreateBuffer(BufferNeedSize);
                     }
+
                     offset += seg.Encode(buffer.Memory.Span.Slice(offset));
                 }
 
                 probe = 0;
+
                 #endregion
             }
 
@@ -1086,6 +1141,7 @@ namespace System.Net.Sockets.Kcp
             #endregion
 
             #region update ssthresh
+
             // update ssthresh 根据丢包情况计算 ssthresh 和 cwnd.
             if (change != 0)
             {
@@ -1117,6 +1173,7 @@ namespace System.Net.Sockets.Kcp
                 cwnd = 1;
                 incr = mss;
             }
+
             #endregion
 
             if (state == -1)
@@ -1126,8 +1183,7 @@ namespace System.Net.Sockets.Kcp
         }
 
         protected virtual void OnDeadlink()
-        { 
-
+        {
         }
 
         /// <summary>
@@ -1186,6 +1242,7 @@ namespace System.Net.Sockets.Kcp
                 #endregion
 
                 #region probe window size (if remote window size equals zero)
+
                 // probe window size (if remote window size equals zero)
                 if (rmt_wnd == 0)
                 {
@@ -1220,9 +1277,11 @@ namespace System.Net.Sockets.Kcp
                     ts_probe = 0;
                     probe_wait = 0;
                 }
+
                 #endregion
 
                 #region flush window probing commands
+
                 // flush window probing commands
                 if ((probe & IKCP_ASK_SEND) != 0)
                 {
@@ -1231,6 +1290,7 @@ namespace System.Net.Sockets.Kcp
                     {
                         OutputWriter.Flush();
                     }
+
                     seg.Encode(OutputWriter);
                 }
 
@@ -1241,10 +1301,12 @@ namespace System.Net.Sockets.Kcp
                     {
                         OutputWriter.Flush();
                     }
+
                     seg.Encode(OutputWriter);
                 }
 
                 probe = 0;
+
                 #endregion
             }
 
@@ -1382,6 +1444,7 @@ namespace System.Net.Sockets.Kcp
             #endregion
 
             #region update ssthresh
+
             // update ssthresh 根据丢包情况计算 ssthresh 和 cwnd.
             if (change != 0)
             {
@@ -1413,6 +1476,7 @@ namespace System.Net.Sockets.Kcp
                 cwnd = 1;
                 incr = mss;
             }
+
             #endregion
 
             if (state == -1)
@@ -1503,13 +1567,13 @@ namespace System.Net.Sockets.Kcp
                 ///在特殊形况下允许CPU满负荷运转；
                 interval_ = 0;
             }
+
             interval = (uint)interval_;
             return 0;
         }
 
         public int NoDelay(int nodelay_, int interval_, int resend_, int nc_)
         {
-
             if (nodelay_ > 0)
             {
                 nodelay = (uint)nodelay_;
@@ -1552,11 +1616,9 @@ namespace System.Net.Sockets.Kcp
         }
 
         #endregion
-
-
     }
 
-    public partial class KcpCore<Segment> : IKcpSendable
+    public partial class KcpCore<TSegment> : IKcpSendable
     {
         /// <summary>
         /// user/upper level send, returns below zero for error
@@ -1586,10 +1648,12 @@ namespace System.Net.Sockets.Kcp
             int count;
 
             #region append to previous segment in streaming mode (if possible)
+
             /// 基于线程安全和数据结构的等原因,移除了追加数据到最后一个包行为。
-            
+
             /// C语言版本snd_queue使用双向链表，可以修改最后一个包。
             /// C#当前snd_queue使用ConcurrentQueue，无法修改最后一个包。所以无法实现流模式。
+
             #endregion
 
             #region fragment
@@ -1663,10 +1727,12 @@ namespace System.Net.Sockets.Kcp
             int count;
 
             #region append to previous segment in streaming mode (if possible)
+
             /// 基于线程安全和数据结构的等原因,移除了追加数据到最后一个包行为。
 
             /// C语言版本snd_queue使用双向链表，可以修改最后一个包。
             /// C#当前snd_queue使用ConcurrentQueue，无法修改最后一个包。所以无法实现流模式。
+
             #endregion
 
             #region fragment
@@ -1718,7 +1784,7 @@ namespace System.Net.Sockets.Kcp
         }
     }
 
-    public partial class KcpCore<Segment> : IKcpInputable
+    public partial class KcpCore<TSegment> : IKcpInputable
     {
         /// <summary>
         /// when you received a low level packet (eg. UDP packet), call it
@@ -1807,6 +1873,7 @@ namespace System.Net.Sockets.Kcp
                     {
                         Update_ack(Itimediff(current, ts));
                     }
+
                     Parse_ack(sn);
                     Shrink_buf();
 
@@ -1915,6 +1982,7 @@ namespace System.Net.Sockets.Kcp
                         {
                             incr = mss;
                         }
+
                         incr += (mss * mss) / incr + (mss / 16);
                         if ((cwnd + 1) * mss <= incr)
                         {
@@ -1925,6 +1993,7 @@ namespace System.Net.Sockets.Kcp
 #endif
                         }
                     }
+
                     if (cwnd > rmt_wnd)
                     {
                         cwnd = rmt_wnd;
@@ -2023,6 +2092,7 @@ namespace System.Net.Sockets.Kcp
                     {
                         Update_ack(Itimediff(current, ts));
                     }
+
                     Parse_ack(sn);
                     Shrink_buf();
 
@@ -2132,6 +2202,7 @@ namespace System.Net.Sockets.Kcp
                         {
                             incr = mss;
                         }
+
                         incr += (mss * mss) / incr + (mss / 16);
                         if ((cwnd + 1) * mss <= incr)
                         {
@@ -2142,6 +2213,7 @@ namespace System.Net.Sockets.Kcp
 #endif
                         }
                     }
+
                     if (cwnd > rmt_wnd)
                     {
                         cwnd = rmt_wnd;
@@ -2154,14 +2226,14 @@ namespace System.Net.Sockets.Kcp
         }
 
         public static int ReadHeader(ReadOnlySpan<byte> header,
-                              ref uint conv_,
-                              ref byte cmd,
-                              ref byte frg,
-                              ref ushort wnd,
-                              ref uint ts,
-                              ref uint sn,
-                              ref uint una,
-                              ref uint length)
+            ref uint conv_,
+            ref byte cmd,
+            ref byte frg,
+            ref ushort wnd,
+            ref uint ts,
+            ref uint sn,
+            ref uint una,
+            ref uint length)
         {
             var offset = 0;
             if (IsLittleEndian)

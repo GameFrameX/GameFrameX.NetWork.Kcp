@@ -47,6 +47,7 @@ namespace System.Net.Sockets.Kcp
     public interface IKcpSetting
     {
         int Interval(int interval);
+
         /// <summary>
         /// fastest: ikcp_nodelay(kcp, 1, 20, 2, 1)
         /// </summary>
@@ -56,6 +57,7 @@ namespace System.Net.Sockets.Kcp
         /// <param name="nc">0:normal congestion control(default), 1:disable congestion control</param>
         /// <returns></returns>
         int NoDelay(int nodelay, int interval, int resend, int nc);
+
         /// <summary>
         /// change MTU size, default is 1400
         /// <para>** 这个方法不是线程安全的。请在没有发送和接收时调用 。</para>
@@ -66,6 +68,7 @@ namespace System.Net.Sockets.Kcp
         /// 如果没有必要，不要修改Mtu。过小的Mtu会导致分片数大于接收窗口，造成kcp阻塞冻结。
         /// </remarks>
         int SetMtu(int mtu = 1400);
+
         /// <summary>
         /// set maximum window size: sndwnd=32, rcvwnd=128 by default
         /// </summary>
@@ -91,6 +94,7 @@ namespace System.Net.Sockets.Kcp
         /// <param name="span"></param>
         /// <param name="options"></param>
         int Send(ReadOnlySpan<byte> span, object options = null);
+
         /// <summary>
         /// 将要发送到网络的数据Send到kcp协议中
         /// </summary>
@@ -106,6 +110,7 @@ namespace System.Net.Sockets.Kcp
         /// </summary>
         /// <param name="span"></param>
         int Input(ReadOnlySpan<byte> span);
+
         /// <summary>
         /// 下层收到数据后添加到kcp协议中
         /// </summary>
@@ -140,9 +145,4 @@ namespace System.Net.Sockets.Kcp
         /// <returns></returns>
         ValueTask OutputAsync(IBufferWriter<byte> writer, object options = null);
     }
-
 }
-
-
-
-

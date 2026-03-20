@@ -9,15 +9,11 @@ using UnitTestProject1;
 
 namespace TestKCP
 {
-
     class Program
     {
         static string ShowThread
         {
-            get
-            {
-                return $"  ThreadID[{Thread.CurrentThread.ManagedThreadId}]";
-            }
+            get { return $"  ThreadID[{Thread.CurrentThread.ManagedThreadId}]"; }
         }
 
         public class TL : ConsoleTraceListener
@@ -45,11 +41,11 @@ namespace TestKCP
             var kcp2 = new PoolSegManager.Kcp(conv, handle2);
             kcp1.TraceListener = new TL() { Name = "Kcp1" };
             kcp2.TraceListener = new TL() { Name = "Kcp2" };
-            kcp1.NoDelay(1, 10, 2, 1);//fast
+            kcp1.NoDelay(1, 10, 2, 1); //fast
             kcp1.WndSize(128, 128);
             //kcp1.SetMtu(512);
 
-            kcp2.NoDelay(1, 10, 2, 1);//fast
+            kcp2.NoDelay(1, 10, 2, 1); //fast
             kcp2.WndSize(128, 128);
             //kcp2.SetMtu(512);
 
@@ -58,7 +54,7 @@ namespace TestKCP
             handle1.Out += buffer =>
             {
                 var next = random.Next(100);
-                if (next >= 15)///随机丢包
+                if (next >= 15) ///随机丢包
                 {
                     //Console.WriteLine($"11------Thread[{Thread.CurrentThread.ManagedThreadId}]");
                     Task.Run(() =>
@@ -66,7 +62,6 @@ namespace TestKCP
                         //Console.WriteLine($"12------Thread[{Thread.CurrentThread.ManagedThreadId}]");
                         kcp2.Input(buffer.Span);
                     });
-
                 }
                 else
                 {
@@ -77,12 +72,9 @@ namespace TestKCP
             handle2.Out += buffer =>
             {
                 var next = random.Next(100);
-                if (next >= 0)///随机丢包
+                if (next >= 0) ///随机丢包
                 {
-                    Task.Run(() =>
-                    {
-                        kcp1.Input(buffer.Span);
-                    });
+                    Task.Run(() => { kcp1.Input(buffer.Span); });
                 }
                 else
                 {
@@ -99,6 +91,7 @@ namespace TestKCP
                 {
                     Console.WriteLine($"kcp1 recv echo----{count}");
                 }
+
                 var res = kcp1.Send(buffer);
                 if (res < 0)
                 {
@@ -157,7 +150,6 @@ namespace TestKCP
                 {
                     Console.WriteLine(e);
                 }
-
             });
 
             Task.Run(async () =>

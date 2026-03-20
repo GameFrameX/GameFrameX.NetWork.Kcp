@@ -39,6 +39,7 @@ namespace TestClient
         }
 
         static IPEndPoint end = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 40001);
+
         static async void Send(SimpleKcpClient client, string v)
         {
             var buffer = System.Text.Encoding.UTF8.GetBytes(v);

@@ -53,14 +53,14 @@ namespace System.Net.Sockets.Kcp.Tests
                 byte frg = 0;
 
                 KcpCore<KcpSegment>.ReadHeader(buffer,
-                                     ref conv_,
-                                     ref cmd,
-                                     ref frg,
-                                     ref wnd,
-                                     ref ts,
-                                     ref sn,
-                                     ref una,
-                                     ref length);
+                                               ref conv_,
+                                               ref cmd,
+                                               ref frg,
+                                               ref wnd,
+                                               ref ts,
+                                               ref sn,
+                                               ref una,
+                                               ref length);
                 Assert.AreEqual(seg.conv, conv_);
                 Assert.AreEqual(seg.cmd, cmd);
                 Assert.AreEqual(seg.frg, frg);
@@ -87,6 +87,7 @@ namespace UnitTestProject1
 
         public Action<Memory<byte>> Out;
         public Action<byte[]> Recv;
+
         public void Receive(byte[] buffer)
         {
             Recv(buffer);
@@ -110,7 +111,8 @@ namespace UnitTestProject1
     public class UnitTest1
     {
         public const string message =
-        #region MyRegion
+
+            #region MyRegion
 
             @"LICENSE SYSTEM [2017918 10:58:53] Next license update check is after 2025-06-30T00:00:00
 
@@ -221,24 +223,21 @@ Platform assembly: C:\Program Files\Unity5.5.0\Editor\Data\Mono\lib\mono\2.0\Sys
 
             ///kcp设置
             ///https://github.com/skywind3000/kcp/issues/39#issuecomment-244592173
-            kcp1.NoDelay(1, 10, 2, 1);//fast
-            kcp2.NoDelay(1, 10, 2, 1);//fast
+            kcp1.NoDelay(1, 10, 2, 1); //fast
+            kcp2.NoDelay(1, 10, 2, 1); //fast
 
             var sendbyte = Encoding.ASCII.GetBytes(message);
 
             handle1.Out += buffer =>
             {
                 var next = random.Next(100);
-                if (next >= 5)///随机丢包
+                if (next >= 5) ///随机丢包
                 {
                     kcp2.Input(buffer.Span);
                 }
             };
 
-            handle2.Out += buffer =>
-            {
-                kcp1.Input(buffer.Span);
-            };
+            handle2.Out += buffer => { kcp1.Input(buffer.Span); };
 
             int end = 0;
             handle1.Recv += buffer =>
@@ -253,10 +252,7 @@ Platform assembly: C:\Program Files\Unity5.5.0\Editor\Data\Mono\lib\mono\2.0\Sys
                 }
             };
 
-            handle2.Recv += buffer =>
-            {
-                kcp2.Send(buffer);
-            };
+            handle2.Recv += buffer => { kcp2.Send(buffer); };
 
             Task.Run(async () =>
             {
@@ -274,6 +270,7 @@ Platform assembly: C:\Program Files\Unity5.5.0\Editor\Data\Mono\lib\mono\2.0\Sys
                                 handle1.Receive(buffer);
                             }
                         }
+
                         await Task.Delay(5);
                     }
                 }
@@ -281,7 +278,6 @@ Platform assembly: C:\Program Files\Unity5.5.0\Editor\Data\Mono\lib\mono\2.0\Sys
                 {
                     e.ToString();
                 }
-
             });
 
             Task.Run(async () =>
@@ -330,6 +326,7 @@ Platform assembly: C:\Program Files\Unity5.5.0\Editor\Data\Mono\lib\mono\2.0\Sys
                 {
                     await Task.Yield();
                 }
+
                 return 1;
             });
 

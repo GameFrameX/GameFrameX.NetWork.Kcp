@@ -1,7 +1,4 @@
-﻿using System;
-using System.Buffers;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.Buffers;
 
 namespace System.Net.Sockets.Kcp
 {
@@ -9,6 +6,7 @@ namespace System.Net.Sockets.Kcp
     {
         public int UnflushedBytes { get; set; }
         public IMemoryOwner<byte> MemoryOwner { get; set; }
+
         public void Flush()
         {
             Output(MemoryOwner, UnflushedBytes);
@@ -27,6 +25,7 @@ namespace System.Net.Sockets.Kcp
             {
                 MemoryOwner = MemoryPool<byte>.Shared.Rent(2048);
             }
+
             return MemoryOwner.Memory.Slice(UnflushedBytes);
         }
 
@@ -36,6 +35,7 @@ namespace System.Net.Sockets.Kcp
             {
                 MemoryOwner = MemoryPool<byte>.Shared.Rent(2048);
             }
+
             return MemoryOwner.Memory.Span.Slice(UnflushedBytes);
         }
 
@@ -47,7 +47,3 @@ namespace System.Net.Sockets.Kcp
         public abstract void Output(IMemoryOwner<byte> buffer, int avalidLength);
     }
 }
-
-
-
-

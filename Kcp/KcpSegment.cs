@@ -14,6 +14,7 @@ namespace System.Net.Sockets.Kcp
     public struct KcpSegment : IKcpSegment
     {
         internal readonly unsafe byte* ptr;
+
         public unsafe KcpSegment(byte* intPtr, uint appendDateSize)
         {
             this.ptr = intPtr;
@@ -138,6 +139,7 @@ namespace System.Net.Sockets.Kcp
 
         ///以下为需要网络传输的参数
         public const int LocalOffset = 4 * 4;
+
         public const int HeadOffset = KcpConst.IKCP_OVERHEAD;
 
         /// <summary>
@@ -325,7 +327,6 @@ namespace System.Net.Sockets.Kcp
                 }
             }
         }
-
 
 
         /// <summary>

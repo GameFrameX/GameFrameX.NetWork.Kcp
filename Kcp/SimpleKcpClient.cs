@@ -5,7 +5,6 @@ using System.Text;
 using System.Threading.Tasks;
 
 #if NETSTANDARD2_0_OR_GREATER || NET5_0_OR_GREATER
-
 namespace System.Net.Sockets.Kcp.Simple
 {
     /// <summary>
@@ -68,5 +67,3 @@ namespace System.Net.Sockets.Kcp.Simple
 }
 
 #endif
-
-

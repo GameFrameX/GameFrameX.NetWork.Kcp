@@ -86,17 +86,17 @@ namespace System.Net.Sockets.Kcp
         }
     }
 
-    public class KcpIO<Segment> : KcpCore<Segment>, IKcpIO
-        where Segment : IKcpSegment
+    public class KcpIO<TSegment> : KcpCore<TSegment>, IKcpIO where TSegment : IKcpSegment
     {
-        OutputQ outq;
+        private OutputQ outq;
+
         public KcpIO(uint conv_) : base(conv_)
         {
             outq = new OutputQ();
             callbackHandle = outq;
         }
 
-        internal override void Parse_data(Segment newseg)
+        internal override void Parse_data(TSegment newseg)
         {
             base.Parse_data(newseg);
 
@@ -116,6 +116,7 @@ namespace System.Net.Sockets.Kcp
                 recvSignal.Flush();
 
                 #region fast recover
+
                 /// fast recover
                 if (rcv_queue.Count < rcv_wnd && recover)
                 {
@@ -123,13 +124,14 @@ namespace System.Net.Sockets.Kcp
                     // tell remote my window size
                     probe |= IKCP_ASK_TELL;
                 }
+
                 #endregion
             }
         }
 
-        QueuePipe<ArraySegment<Segment>> recvSignal = new QueuePipe<ArraySegment<Segment>>();
+        QueuePipe<ArraySegment<TSegment>> recvSignal = new QueuePipe<ArraySegment<TSegment>>();
 
-        internal int TryRecv(out ArraySegment<Segment> package)
+        internal int TryRecv(out ArraySegment<TSegment> package)
         {
             package = default;
             lock (rcv_queueLock)
@@ -156,7 +158,7 @@ namespace System.Net.Sockets.Kcp
 
                 uint length = 0;
 
-                Segment[] kcpSegments = ArrayPool<Segment>.Shared.Rent(seq.frg + 1);
+                TSegment[] kcpSegments = ArrayPool<TSegment>.Shared.Rent(seq.frg + 1);
 
                 var index = 0;
                 foreach (var item in rcv_queue)
@@ -175,7 +177,7 @@ namespace System.Net.Sockets.Kcp
                     rcv_queue.RemoveRange(0, index);
                 }
 
-                package = new ArraySegment<Segment>(kcpSegments, 0, index);
+                package = new ArraySegment<TSegment>(kcpSegments, 0, index);
 
                 peekSize = (int)length;
 
@@ -195,10 +197,11 @@ namespace System.Net.Sockets.Kcp
             {
                 WriteRecv(writer, arraySegment.Array[i]);
             }
-            ArrayPool<Segment>.Shared.Return(arraySegment.Array, true);
+
+            ArrayPool<TSegment>.Shared.Return(arraySegment.Array, true);
         }
 
-        private void WriteRecv(IBufferWriter<byte> writer, Segment seg)
+        private void WriteRecv(IBufferWriter<byte> writer, TSegment seg)
         {
             var curCount = (int)seg.len;
             var target = writer.GetSpan(curCount);
@@ -221,7 +224,8 @@ namespace System.Net.Sockets.Kcp
 
                 SegmentManager.Free(seg);
             }
-            ArrayPool<Segment>.Shared.Return(arraySegment.Array, true);
+
+            ArrayPool<TSegment>.Shared.Return(arraySegment.Array, true);
             return start - buffer.Offset;
         }
 
@@ -244,8 +248,7 @@ namespace System.Net.Sockets.Kcp
             return MemoryPool<byte>.Shared.Rent(needSize);
         }
 
-        internal class OutputQ : QueuePipe<(BufferOwner Owner, int Count)>,
-            IKcpCallback
+        internal class OutputQ : QueuePipe<(BufferOwner Owner, int Count)>, IKcpCallback
         {
             public void Output(BufferOwner buffer, int avalidLength)
             {
@@ -254,6 +257,3 @@ namespace System.Net.Sockets.Kcp
         }
     }
 }
-
-
-

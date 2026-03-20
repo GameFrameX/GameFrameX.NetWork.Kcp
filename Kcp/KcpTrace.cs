@@ -4,7 +4,7 @@ using System.Text;
 
 namespace System.Net.Sockets.Kcp
 {
-    public partial class KcpCore<Segment>
+    public partial class KcpCore<TSegment>
     {
         public KcpLogMask LogMask { get; set; } = KcpLogMask.IKCP_LOG_PARSE_DATA | KcpLogMask.IKCP_LOG_NEED_SEND | KcpLogMask.IKCP_LOG_DEAD_LINK;
 
@@ -75,5 +75,3 @@ namespace System.Net.Sockets.Kcp
         IKCP_LOG_DEAD_LINK = 1 << 14,
     }
 }
-
-

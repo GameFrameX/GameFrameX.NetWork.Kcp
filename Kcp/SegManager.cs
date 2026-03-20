@@ -11,6 +11,7 @@ namespace System.Net.Sockets.Kcp
     public class SimpleSegManager : ISegmentManager<KcpSegment>
     {
         public static SimpleSegManager Default { get; } = new SimpleSegManager();
+
         public KcpSegment Alloc(int appendDateSize)
         {
             return KcpSegment.AllocHGlobal(appendDateSize);
@@ -47,13 +48,16 @@ namespace System.Net.Sockets.Kcp
     public unsafe class UnSafeSegManager : ISegmentManager<KcpSegment>
     {
         public static UnSafeSegManager Default { get; } = new UnSafeSegManager();
+
         /// <summary>
         /// 因为默认mtu是1400，并且内存需要内存行/内存页对齐。这里直接512对齐。
         /// </summary>
         public const int blockSize = 512 * 3;
+
         public HashSet<IntPtr> header = new HashSet<IntPtr>();
         public Stack<IntPtr> blocks = new Stack<IntPtr>();
         public readonly object locker = new object();
+
         public UnSafeSegManager()
         {
             Alloc();
@@ -90,7 +94,6 @@ namespace System.Net.Sockets.Kcp
 
                 if (blocks.Count > 0)
                 {
-
                 }
                 else
                 {
@@ -144,9 +147,11 @@ namespace System.Net.Sockets.Kcp
         /// 因为默认mtu是1400，并且内存需要内存行/内存页对齐。这里直接512对齐。
         /// </summary>
         public const int blockSize = 512 * 3;
+
         public class Seg : IKcpSegment
         {
             byte[] cache;
+
             public Seg(int blockSize)
             {
                 cache = Buffers.ArrayPool<byte>.Shared.Rent(blockSize);
@@ -154,6 +159,7 @@ namespace System.Net.Sockets.Kcp
 
             ///以下为需要网络传输的参数
             public const int LocalOffset = 4 * 4;
+
             public const int HeadOffset = Kcp.IKCP_OVERHEAD;
 
             public byte cmd { get; set; }
@@ -209,13 +215,16 @@ namespace System.Net.Sockets.Kcp
                 return datelen;
             }
         }
+
         ConcurrentStack<Seg> Pool = new ConcurrentStack<Seg>();
+
         public Seg Alloc(int appendDateSize)
         {
             if (appendDateSize > blockSize)
             {
                 throw new NotSupportedException();
             }
+
             if (Pool.TryPop(out var ret))
             {
             }
@@ -223,6 +232,7 @@ namespace System.Net.Sockets.Kcp
             {
                 ret = new Seg(blockSize);
             }
+
             ret.len = (uint)appendDateSize;
             return ret;
         }
@@ -263,6 +273,3 @@ namespace System.Net.Sockets.Kcp
         }
     }
 }
-
-
-
